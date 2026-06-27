@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Policy-to-Rules — Payment Integrity</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.7.0/dist/tabler-icons.min.css" />
+  <style>
+    :root {
+      --bg: #f0eee6; --surface: #ffffff; --surface-2: #faf9f5;
+      --ink: #1a1916; --muted: #6e6b63; --faint: #9b978d;
+      --line: rgba(20,18,15,0.09); --line-2: rgba(20,18,15,0.16);
+      --clay: #c4623f; --clay-soft: #f3e4dc;
+      --green: #2f7d54; --green-soft: #e4f0e7;
+      --red: #b6453d; --red-soft: #f6e3e0;
+      --amber: #b9772a; --amber-soft: #f6ebd8;
+      --r: 12px; --r-sm: 8px;
+      --sans: "Söhne", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; -webkit-font-smoothing: antialiased; }
+    body { min-height: 100vh; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    button { font-family: inherit; cursor: pointer; }
+
+    .topbar {
+      display: flex; align-items: center; gap: 14px;
+      padding: 18px 32px; border-bottom: 1px solid var(--line);
+    }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 8px; background: var(--clay);
+      color: #fff; display: grid; place-items: center; font-size: 17px;
+    }
+    .brand h1 { font-size: 17px; font-weight: 500; letter-spacing: -0.01em; }
+    .brand p { font-size: 12.5px; color: var(--muted); }
+    .navjump { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .jump {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      width: 132px; white-space: nowrap; background: rgba(255,255,255,0.45);
+      border: 1px solid var(--line-2); color: var(--ink); border-radius: var(--r-sm);
+      padding: 8px 14px; font-size: 13px; font-weight: 500; transition: background .15s ease, border-color .15s ease;
+    }
+    .jump:hover { background: rgba(255,255,255,0.75); border-color: var(--clay); }
+    .jump i { color: var(--clay); font-size: 15px; }
+    .flash { animation: flash 1.1s ease; }
+    @keyframes flash { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 25% { box-shadow: 0 0 0 2px var(--clay); } }
+
+    main { max-width: 1120px; margin: 0 auto; padding: 28px 32px 64px; }
+
+    .lede { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 22px; flex-wrap: wrap; }
+    .lede h2 { font-size: 25px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; }
+    .lede p { font-size: 14px; color: var(--muted); margin-top: 6px; max-width: 460px; line-height: 1.5; }
+    .actions { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px; border: none;
+      padding: 11px 18px; border-radius: var(--r-sm); font-size: 14px; font-weight: 500;
+      transition: transform .08s ease, background .15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--clay); color: #fff; }
+    .btn-primary:hover { background: #ad5234; }
+    .btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line-2); }
+    .btn-ghost:hover { background: var(--surface-2); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+    .demo-toggle { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); margin: 4px 0 14px; cursor: pointer; user-select: none; }
+    .demo-toggle input { accent-color: var(--clay); width: 14px; height: 14px; }
+    .demo-toggle i { color: var(--clay); font-size: 14px; }
+    .runline { font-size: 13px; color: var(--muted); margin: -6px 0 20px; min-height: 18px; display: flex; align-items: center; gap: 8px; }
+    .runline.ok { color: var(--green); }
+    .runline.err { color: var(--red); }
+    .spin { width: 13px; height: 13px; border: 2px solid var(--clay-soft); border-top-color: var(--clay); border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* HERO dashboard */
+    .hero {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 26px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+      padding: 16px 16px 15px; text-align: left; position: relative;
+      transition: border-color .15s ease, transform .08s ease, box-shadow .15s ease;
+    }
+    .kpi:hover { border-color: var(--line-2); transform: translateY(-1px); }
+    .kpi:disabled { cursor: default; opacity: .6; }
+    .kpi:disabled:hover { transform: none; border-color: var(--line); }
+    .kpi.active { border-color: var(--clay); box-shadow: 0 0 0 1px var(--clay); }
+    .kpi .ico { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; font-size: 16px; margin-bottom: 12px; }
+    .kpi .num { font-size: 27px; font-weight: 500; letter-spacing: -0.02em; line-height: 1; }
+    .kpi .lab { font-size: 12.5px; color: var(--muted); margin-top: 5px; }
+    .kpi .sub { font-size: 11px; color: var(--faint); margin-top: 2px; min-height: 13px; }
+    .kpi .caret { position: absolute; top: 15px; right: 14px; font-size: 14px; color: var(--faint); opacity: 0; transition: opacity .15s; }
+    .kpi:hover .caret, .kpi.active .caret { opacity: 1; }
+    .ico.i-neutral { background: #efeee9; color: var(--muted); }
+    .ico.i-green { background: var(--green-soft); color: var(--green); }
+    .ico.i-red { background: var(--red-soft); color: var(--red); }
+    .ico.i-clay { background: var(--clay-soft); color: var(--clay); }
+    .ico.i-amber { background: var(--amber-soft); color: var(--amber); }
+    .num.c-green { color: var(--green); } .num.c-red { color: var(--red); }
+    .num.c-clay { color: var(--clay); } .num.c-amber { color: var(--amber); }
+
+    /* Detail / drill-down */
+    .detail { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); min-height: 220px; overflow: hidden; }
+    .detail-head { display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+    .detail-head .t { font-size: 15px; font-weight: 500; }
+    .detail-head .c { font-size: 12.5px; color: var(--muted); }
+    .detail-head i { color: var(--clay); font-size: 18px; }
+    .detail-body { padding: 16px 20px 20px; }
+
+    .empty { display: grid; place-items: center; text-align: center; min-height: 220px; color: var(--faint); gap: 10px; padding: 20px; }
+    .empty i { font-size: 30px; color: var(--line-2); }
+    .empty .big { font-size: 15px; color: var(--muted); }
+
+    /* claim row */
+    .claim { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 13px 15px; margin-bottom: 10px; }
+    .claim:last-child { margin-bottom: 0; }
+    .claim.flag { border-color: var(--amber); background: #fdf8ef; }
+    .claim-row1 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .cid { font-weight: 500; font-size: 14px; }
+    .cmeta { font-size: 12px; color: var(--muted); }
+    .grow { flex: 1; }
+    .pill { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 20px; }
+    .pill-approve { background: var(--green-soft); color: var(--green); }
+    .pill-deny { background: var(--red-soft); color: var(--red); }
+    .pill-error { background: var(--amber-soft); color: var(--amber); }
+    .pill-agree { background: var(--green-soft); color: var(--green); }
+    .pill-review { background: var(--amber-soft); color: var(--amber); }
+    .pill-recon { background: var(--clay-soft); color: var(--clay); }
+    .dec-line { display: flex; align-items: center; gap: 16px; margin-top: 10px; }
+    .dec { display: flex; align-items: center; gap: 7px; }
+    .dec .tag { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); }
+    .reason { font-size: 13px; color: var(--ink); line-height: 1.5; margin-top: 10px; }
+    .ref { font-size: 12px; color: var(--muted); font-style: italic; margin-top: 4px; }
+    .trace-t { font-size: 11.5px; color: var(--clay); cursor: pointer; user-select: none; margin-top: 8px; display: inline-flex; align-items: center; gap: 4px; }
+    .trace { margin-top: 8px; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); display: none; }
+    .trace.open { display: block; }
+    .trace div { font-size: 11.5px; color: var(--muted); line-height: 1.6; }
+    .trace div:before { content: "→ "; color: var(--faint); }
+
+    /* money breakdown table */
+    table.calc { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.calc th, table.calc td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+    table.calc th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--faint); font-weight: 500; }
+    table.calc td.r, table.calc th.r { text-align: right; font-variant-numeric: tabular-nums; }
+    table.calc tfoot td { font-weight: 500; border-bottom: none; border-top: 1.5px solid var(--line-2); padding-top: 11px; }
+    .formula { font-size: 12.5px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; margin-bottom: 14px; line-height: 1.5; }
+    .formula code { font-family: ui-monospace, Menlo, monospace; color: var(--clay); }
+
+    /* review-request composer */
+    .composer { border: 1px solid var(--amber); background: #fdf9f1; border-radius: var(--r); padding: 15px 16px; margin-bottom: 16px; }
+    .composer-head { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; margin-bottom: 12px; }
+    .composer-head i { color: var(--amber); font-size: 18px; }
+    .fld { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+    .fld > span { font-size: 12px; color: var(--muted); width: 52px; flex-shrink: 0; }
+    .fld input {
+      flex: 1; font-family: inherit; font-size: 13px; color: var(--ink);
+      border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 8px 11px; background: var(--surface); outline: none;
+    }
+    .fld input:focus { border-color: var(--clay); }
+    #rev-body {
+      width: 100%; height: 200px; resize: vertical; font-family: ui-monospace, Menlo, monospace; font-size: 12px;
+      line-height: 1.55; color: var(--ink); border: 1px solid var(--line-2); border-radius: var(--r-sm);
+      padding: 11px; background: var(--surface); outline: none; margin-bottom: 11px;
+    }
+    #rev-body:focus { border-color: var(--clay); }
+    .composer-actions { display: flex; align-items: center; gap: 10px; }
+    .composer-actions .btn-sm:disabled { opacity: .5; cursor: not-allowed; }
+    .rev-status { font-size: 12px; color: var(--muted); }
+
+    .bars { margin-top: 4px; }
+    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; font-size: 12.5px; }
+    .bar { height: 9px; background: var(--clay); border-radius: 5px; }
+    .bar-lab { color: var(--muted); flex: 1; }
+    .bar-n { color: var(--faint); font-variant-numeric: tabular-nums; }
+
+    /* eval scorecard */
+    .scoregrid { display: flex; gap: 26px; margin-bottom: 16px; }
+    .scoregrid .s .v { font-size: 22px; font-weight: 500; }
+    .scoregrid .s .l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--faint); margin-top: 2px; }
+    table.score { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.score th, table.score td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+    table.score th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--faint); font-weight: 500; }
+    .ok { color: var(--green); font-weight: 500; } .bad { color: var(--red); font-weight: 500; }
+    tr.rowfail { background: #fdf8ef; }
+
+    /* disclosures */
+    .disclosures { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; }
+    details {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden;
+    }
+    summary {
+      list-style: none; cursor: pointer; padding: 15px 18px; display: flex; align-items: center; gap: 10px;
+      font-size: 14px; font-weight: 500;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary i.lead { color: var(--clay); font-size: 18px; }
+    summary .chev { margin-left: auto; color: var(--faint); transition: transform .15s; }
+    details[open] summary .chev { transform: rotate(180deg); }
+    summary .hint { font-weight: 400; font-size: 12px; color: var(--faint); }
+    .disc-body { padding: 0 18px 18px; }
+    .policy-text { font-size: 13px; line-height: 1.65; color: var(--muted); white-space: pre-wrap; max-height: 340px; overflow-y: auto; }
+    .rules-tools { display: flex; gap: 8px; margin-bottom: 10px; }
+    .btn-sm { padding: 7px 13px; font-size: 12.5px; border-radius: var(--r-sm); border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); }
+    .btn-sm:hover { background: var(--surface-2); }
+    .btn-sm.clay { background: var(--clay); color: #fff; border-color: var(--clay); }
+    textarea#editor {
+      width: 100%; height: 320px; border: 1px solid var(--line); border-radius: var(--r-sm); resize: vertical;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.55; color: var(--ink);
+      padding: 12px; outline: none; background: var(--surface-2);
+    }
+    textarea#editor:focus { border-color: var(--clay); }
+    textarea#editor.invalid { background: var(--red-soft); }
+    .rules-status { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .rules-status.ok { color: var(--green); } .rules-status.err { color: var(--red); }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: repeat(3, 1fr); }
+      .disclosures { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <h2 class="sr-only">Payment integrity dashboard: extracts rules from policy and adjudicates claims, with clickable metrics for drill-down.</h2>
+
+  <div class="topbar">
+    <div class="brand-mark"><i class="ti ti-shield-check" aria-hidden="true"></i></div>
+    <div class="brand">
+      <h1>Policy-to-Rules</h1>
+      <p>Vitamin D testing · payer policy LAB-0042</p>
+    </div>
+    <nav class="navjump" aria-label="Jump to section">
+      <button class="jump" data-target="sec-claims"><i class="ti ti-clipboard-list" aria-hidden="true"></i> Claims</button>
+      <button class="jump" data-target="sec-policy"><i class="ti ti-file-text" aria-hidden="true"></i> Source policy</button>
+      <button class="jump" data-target="sec-rules"><i class="ti ti-list-check" aria-hidden="true"></i> Extracted rules</button>
+    </nav>
+  </div>
+
+  <main>
+    <div class="lede">
+      <div>
+        <h2>Adjudication dashboard</h2>
+        <p>The LLM turns prose into rules; a deterministic engine decides each claim and the LLM cross-checks it. On disagreement a reconciliation agent loops back — correcting the LLM or patching the rule — until they converge or escalate.</p>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" id="btn-run"><i class="ti ti-player-play" aria-hidden="true"></i> Run all claims</button>
+        <button class="btn btn-ghost" id="btn-probe"><i class="ti ti-shield-check" aria-hidden="true"></i> Validate rules</button>
+        <button class="btn btn-ghost" id="btn-eval"><i class="ti ti-target-arrow" aria-hidden="true"></i> Run eval</button>
+      </div>
+    </div>
+    <label class="demo-toggle"><input type="checkbox" id="demo-conflict" /> <i class="ti ti-flask" aria-hidden="true"></i> Inject a conflict on the first claim to demo the feedback loop</label>
+    <div class="runline" id="runline">Click <strong style="font-weight:500">Run all claims</strong> — rules are extracted automatically, then every claim is adjudicated.</div>
+
+    <!-- HERO dashboard -->
+    <div class="hero" id="hero"></div>
+
+    <!-- Drill-down detail -->
+    <div class="detail" id="sec-claims">
+      <div class="detail-head" id="detail-head" style="display:none">
+        <i id="detail-icon" class="ti"></i>
+        <div class="t" id="detail-title"></div>
+        <div class="grow"></div>
+        <div class="c" id="detail-count"></div>
+      </div>
+      <div class="detail-body" id="detail-body">
+        <div class="empty">
+          <i class="ti ti-clipboard-data" aria-hidden="true"></i>
+          <div class="big">Run the claims to populate the dashboard.</div>
+          <div>Then click any metric above to drill into the detail.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Disclosures: policy + rules (hidden until opened) -->
+    <div class="disclosures">
+      <details id="sec-policy">
+        <summary><i class="ti ti-file-text lead" aria-hidden="true"></i> Source policy <span class="hint">prose</span><i class="ti ti-chevron-down chev" aria-hidden="true"></i></summary>
+        <div class="disc-body"><div class="policy-text" id="policy-text">Loading…</div></div>
+      </details>
+      <details id="sec-rules">
+        <summary><i class="ti ti-list-check lead" aria-hidden="true"></i> Extracted rules <span class="hint">editable · human-in-the-loop</span><i class="ti ti-chevron-down chev" aria-hidden="true"></i></summary>
+        <div class="disc-body">
+          <div class="rules-tools">
+            <button class="btn-sm" id="btn-extract"><i class="ti ti-wand" aria-hidden="true"></i> Extract from policy</button>
+            <button class="btn-sm clay" id="btn-save"><i class="ti ti-device-floppy" aria-hidden="true"></i> Save &amp; deploy</button>
+          </div>
+          <textarea id="editor" spellcheck="false" placeholder="Run the claims (or click Extract) to generate the rule set…"></textarea>
+          <div class="rules-status" id="rules-status">Edit any rule and save to change how the engine adjudicates.</div>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <script>
+    const state = { results: [], reimb: {}, view: null, ran: false, queue: [] };
+
+    const $ = (id) => document.getElementById(id);
+    const jget = (u) => fetch(u).then((r) => r.json());
+    const jpost = (u, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}) }).then((r) => r.json());
+    const money = (n) => '$' + n.toFixed(2);
+    const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+    // KPI definitions
+    const KPIS = [
+      { key: 'all',     ico: 'ti-stack-2',       tone: 'neutral', label: 'Claims run' },
+      { key: 'approve', ico: 'ti-circle-check',   tone: 'green',   label: 'Approved' },
+      { key: 'deny',    ico: 'ti-ban',            tone: 'red',     label: 'Denied' },
+      { key: 'money',   ico: 'ti-currency-dollar',tone: 'clay',    label: '$ flagged on denials' },
+      { key: 'agree',   ico: 'ti-checks',         tone: 'neutral', label: 'Engine ↔ LLM agree' },
+      { key: 'review',  ico: 'ti-alert-triangle', tone: 'amber',   label: 'Needs review' },
+    ];
+
+    function metrics() {
+      const r = state.results;
+      const approve = r.filter((x) => x.engine.decision === 'APPROVE');
+      const deny = r.filter((x) => x.engine.decision === 'DENY');
+      const review = r.filter((x) => x.status === 'escalated');   // loop could not reconcile
+      const reconciled = r.filter((x) => x.status === 'reconciled'); // loop closed the gap
+      const savings = deny.reduce((s, x) => s + (state.reimb[x.claim.cpt_code] || 0), 0);
+      const agreePct = r.length ? Math.round((r.filter((x) => x.agree).length / r.length) * 100) : 0;
+      return { approve, deny, review, reconciled, savings, agreePct, total: r.length };
+    }
+
+    function renderHero() {
+      const m = metrics();
+      const vals = {
+        all: { num: state.ran ? m.total : '—', sub: state.ran ? 'adjudicated' : '', tone: '' },
+        approve: { num: state.ran ? m.approve.length : '—', sub: state.ran ? `of ${m.total}` : '', tone: 'c-green' },
+        deny: { num: state.ran ? m.deny.length : '—', sub: state.ran ? `${m.total ? Math.round((m.deny.length / m.total) * 100) : 0}% denial rate` : '', tone: 'c-red' },
+        money: { num: state.ran ? money(m.savings) : '—', sub: state.ran ? `${m.deny.length} denied claim(s)` : '', tone: 'c-clay' },
+        agree: { num: state.ran ? m.agreePct + '%' : '—', sub: state.ran ? `${m.reconciled.length} auto-reconciled` : '', tone: m.agreePct === 100 ? 'c-green' : 'c-amber' },
+        review: { num: state.ran ? m.review.length : '—', sub: 'escalated to human', tone: m.review.length ? 'c-amber' : 'c-green' },
+      };
+      $('hero').innerHTML = KPIS.map((k) => {
+        const v = vals[k.key];
+        const active = state.view === k.key ? ' active' : '';
+        const dis = state.ran ? '' : ' disabled';
+        return `<button class="kpi${active}" data-key="${k.key}"${dis}>
+          <i class="ti ti-chevron-right caret" aria-hidden="true"></i>
+          <div class="ico i-${k.tone}"><i class="ti ${k.ico}" aria-hidden="true"></i></div>
+          <div class="num ${state.ran ? v.tone : ''}">${v.num}</div>
+          <div class="lab">${k.label}</div>
+          <div class="sub">${v.sub}</div>
+        </button>`;
+      }).join('');
+      $('hero').querySelectorAll('.kpi').forEach((el) => {
+        if (state.ran) el.addEventListener('click', () => selectView(el.dataset.key));
+      });
+    }
+
+    function statusChip(res) {
+      if (res.status === 'reconciled') return `<span class="pill pill-recon"><i class="ti ti-refresh" aria-hidden="true" style="font-size:11px;vertical-align:-1px"></i> reconciled · ${res.rounds} round${res.rounds > 1 ? 's' : ''}</span>`;
+      if (res.status === 'escalated') return `<span class="pill pill-review"><i class="ti ti-user-exclamation" aria-hidden="true" style="font-size:11px;vertical-align:-1px"></i> escalated to human</span>`;
+      return `<span class="pill pill-agree">converged</span>`;
+    }
+
+    function reconTrace(res, rid) {
+      if (!res.iterations || !res.iterations.length) return '';
+      const rows = res.iterations.map((it) => {
+        const patch = it.rule_patch ? `<div style="margin-top:4px">patched <strong style="font-weight:500">${esc(it.rule_patch.rule_id)}.${esc(it.rule_patch.field)}</strong> → engine re-ran and returned <strong style="font-weight:500">${esc(it.engine_after)}</strong></div>` : '';
+        return `<div style="margin-bottom:7px"><strong style="font-weight:500">round ${it.round}</strong> · root cause: <code style="color:var(--clay)">${esc(it.root_cause)}</code><div style="margin-top:2px">${esc(it.analysis)}</div>${patch}</div>`;
+      }).join('');
+      return `<span class="trace-t" onclick="document.getElementById('${rid}').classList.toggle('open')"><i class="ti ti-arrow-back-up" aria-hidden="true"></i> reconciliation trace</span>
+        <div class="trace" id="${rid}">${rows}</div>`;
+    }
+
+    function claimCard(res) {
+      const { claim, engine: e, llm } = res;
+      const appr = e.decision === 'APPROVE';
+      const llmPill = llm.decision === 'APPROVE' ? 'pill-approve' : llm.decision === 'DENY' ? 'pill-deny' : 'pill-error';
+      const tid = 'tr-' + claim.claim_id;
+      const rid = 'rc-' + claim.claim_id;
+      const cls = res.status === 'escalated' ? ' flag' : '';
+      const llmTag = res.rounds > 0 ? 'llm (revised)' : 'llm check';
+      return `<div class="claim${cls}">
+        <div class="claim-row1">
+          <span class="cid">${claim.claim_id}</span>
+          <span class="cmeta">CPT ${claim.cpt_code} · dx ${esc(claim.diagnosis_codes.join(', '))}</span>
+          <span class="grow"></span>
+          ${statusChip(res)}
+        </div>
+        <div class="dec-line">
+          <div class="dec"><span class="tag">engine</span><span class="pill ${appr ? 'pill-approve' : 'pill-deny'}">${e.decision}</span></div>
+          <div class="dec"><span class="tag">${llmTag}</span><span class="pill ${llmPill}">${esc(llm.decision)}</span></div>
+          <span class="grow"></span>
+          <span class="cmeta">rule ${e.matched_rule_id || '—'}</span>
+        </div>
+        <div class="reason">${esc(e.reason)}</div>
+        <div class="ref">${esc(e.policy_reference)}</div>
+        <span class="trace-t" onclick="document.getElementById('${tid}').classList.toggle('open')"><i class="ti ti-list-search" aria-hidden="true"></i> engine trace</span>
+        <div class="trace" id="${tid}">${(e.checks || []).map((c) => `<div>${esc(c)}</div>`).join('')}</div>
+        ${reconTrace(res, rid)}
+      </div>`;
+    }
+
+    function setHead(icon, tone, title, count) {
+      $('detail-head').style.display = 'flex';
+      $('detail-icon').className = 'ti ' + icon;
+      $('detail-title').textContent = title;
+      $('detail-count').textContent = count;
+    }
+
+    function selectView(key) {
+      state.view = key;
+      renderHero();
+      const m = metrics();
+      const body = $('detail-body');
+
+      if (key === 'all') {
+        setHead('ti-stack-2', '', 'All adjudicated claims', `${m.total} claim(s)`);
+        body.innerHTML = state.results.map(claimCard).join('');
+      } else if (key === 'approve') {
+        setHead('ti-circle-check', '', 'Approved claims', `${m.approve.length} of ${m.total}`);
+        body.innerHTML = m.approve.length ? m.approve.map(claimCard).join('') : emptyMsg('No approved claims.');
+      } else if (key === 'deny') {
+        setHead('ti-ban', '', 'Denied claims', `${m.deny.length} of ${m.total}`);
+        body.innerHTML = m.deny.length ? m.deny.map(claimCard).join('') : emptyMsg('No denied claims.');
+      } else if (key === 'review') {
+        setHead('ti-alert-triangle', '', 'Escalated to human review', `${m.review.length} claim(s)`);
+        if (!m.review.length) {
+          body.innerHTML = emptyMsg('The feedback loop reconciled every disagreement. Nothing escalated.');
+        } else {
+          body.innerHTML =
+            `<div class="formula">The reconciliation loop could not converge these claims within its bounded rounds, so they <strong style="font-weight:500">escalate to a human</strong>. A review request is drafted automatically — enter a reviewer's email and send it.</div>`
+            + composerHTML(m.review)
+            + m.review.map(claimCard).join('');
+          wireComposer();
+        }
+      } else if (key === 'agree') {
+        setHead('ti-checks', '', 'Engine ↔ LLM agreement', `${m.agreePct}% match`);
+        body.innerHTML = `<div class="formula">Each claim is decided by the engine and independently by the LLM. Agreement = both reached the same APPROVE/DENY.</div>` + state.results.map(claimCard).join('');
+      } else if (key === 'money') {
+        renderMoney(m);
+      }
+    }
+
+    function emptyMsg(t) {
+      return `<div class="empty" style="min-height:120px"><i class="ti ti-mood-smile" aria-hidden="true"></i><div class="big">${t}</div></div>`;
+    }
+
+    // ---- review-request email (auto-drafted from disagreements) ----
+    function buildReviewEmail(reviewClaims) {
+      const n = reviewClaims.length;
+      const subject = `[Payment Integrity] ${n} claim${n > 1 ? 's' : ''} flagged for manual review — policy LAB-0042`;
+      const lines = [
+        'Hello,',
+        '',
+        `The automated adjudication pipeline flagged the following ${n} claim${n > 1 ? 's' : ''} for manual review because the deterministic rules engine and the LLM cross-check reached different decisions:`,
+        '',
+      ];
+      reviewClaims.forEach((x, i) => {
+        const c = x.claim;
+        lines.push(`${i + 1}. Claim ${c.claim_id} — CPT ${c.cpt_code}, diagnosis ${c.diagnosis_codes.join(', ')}`);
+        lines.push(`   Date of service: ${c.date_of_service}${c.prior_test_date ? `, prior test: ${c.prior_test_date}` : ''}`);
+        lines.push(`   Engine decision: ${x.engine.decision} (rule ${x.engine.matched_rule_id || 'n/a'}) — ${x.engine.reason}`);
+        lines.push(`   LLM cross-check: ${x.llm.decision} — ${x.llm.reason || 'n/a'}`);
+        lines.push(`   Policy reference: ${x.engine.policy_reference}`);
+        lines.push('');
+      });
+      lines.push('Please review and confirm the correct disposition for each claim.');
+      lines.push('');
+      lines.push('Sent automatically by the Policy-to-Rules adjudication system.');
+      return { subject, body: lines.join('\n') };
+    }
+
+    const validEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
+
+    function composerHTML(reviewClaims) {
+      const { subject, body } = buildReviewEmail(reviewClaims);
+      return `<div class="composer">
+        <div class="composer-head"><i class="ti ti-mail-forward" aria-hidden="true"></i> Draft review request</div>
+        <label class="fld">
+          <span>To</span>
+          <input id="rev-to" type="email" placeholder="reviewer@payer.com" autocomplete="off" />
+        </label>
+        <label class="fld">
+          <span>Subject</span>
+          <input id="rev-subj" type="text" value="${esc(subject)}" />
+        </label>
+        <textarea id="rev-body" spellcheck="false">${esc(body)}</textarea>
+        <div class="composer-actions">
+          <button class="btn-sm clay" id="rev-send" disabled><i class="ti ti-send" aria-hidden="true"></i> Send</button>
+          <button class="btn-sm" id="rev-copy"><i class="ti ti-copy" aria-hidden="true"></i> Copy draft</button>
+          <span class="rev-status" id="rev-status">Enter a valid email to enable sending.</span>
+        </div>
+      </div>`;
+    }
+
+    function wireComposer() {
+      const to = $('rev-to'), send = $('rev-send'), st = $('rev-status');
+      const refresh = () => {
+        const ok = validEmail(to.value);
+        send.disabled = !ok;
+        st.textContent = ok ? `Ready to send to ${to.value.trim()}.` : 'Enter a valid email to enable sending.';
+      };
+      to.addEventListener('input', refresh);
+      send.addEventListener('click', () => {
+        if (!validEmail(to.value)) return;
+        const url = `mailto:${encodeURIComponent(to.value.trim())}`
+          + `?subject=${encodeURIComponent($('rev-subj').value)}`
+          + `&body=${encodeURIComponent($('rev-body').value)}`;
+        window.location.href = url; // opens the default mail client with the draft prefilled
+        st.textContent = `Opened your mail client to send to ${to.value.trim()}.`;
+      });
+      $('rev-copy').addEventListener('click', async () => {
+        const txt = `To: ${to.value.trim()}\nSubject: ${$('rev-subj').value}\n\n${$('rev-body').value}`;
+        try { await navigator.clipboard.writeText(txt); st.textContent = 'Draft copied to clipboard.'; }
+        catch { st.textContent = 'Copy failed — select the text manually.'; }
+      });
+    }
+
+    function renderMoney(m) {
+      setHead('ti-currency-dollar', '', 'How $ flagged is calculated', money(m.savings));
+      const rows = m.deny.map((x) => {
+        const amt = state.reimb[x.claim.cpt_code] || 0;
+        return `<tr><td>${x.claim.claim_id}</td><td>${x.claim.cpt_code}</td><td>${esc(x.engine.matched_rule_id || '—')}</td><td class="r">${money(amt)}</td></tr>`;
+      }).join('');
+      $('detail-body').innerHTML = `
+        <div class="formula">Denied services are claims the payer should not pay. The dollar figure sums the <strong style="font-weight:500">allowed amount</strong> for each denied CPT: <code>Σ allowed_amount(denied claim)</code>. Allowed amounts come from the fee schedule in <code>data/cpt_reimbursement.json</code>.</div>
+        <table class="calc">
+          <thead><tr><th>Claim</th><th>CPT</th><th>Denied by</th><th class="r">Allowed amount</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="4" style="color:var(--faint)">No denied claims.</td></tr>'}</tbody>
+          <tfoot><tr><td colspan="3">Total flagged on denials</td><td class="r">${money(m.savings)}</td></tr></tfoot>
+        </table>`;
+    }
+
+    // queued-claims preview (before any run)
+    function queueCard(c) {
+      const exp = (c.notes || '').match(/Expected:\s*(APPROVE|DENY)/i);
+      const prior = c.prior_test_date ? `prior test ${c.prior_test_date}` : 'no prior test';
+      return `<div class="claim">
+        <div class="claim-row1">
+          <span class="cid">${c.claim_id}</span>
+          <span class="cmeta">CPT ${c.cpt_code} · dx ${esc(c.diagnosis_codes.join(', '))}</span>
+          <span class="grow"></span>
+          <span class="pill" style="background:#efeee9;color:var(--muted)">queued</span>
+        </div>
+        <div class="dec-line">
+          <span class="cmeta"><i class="ti ti-calendar" aria-hidden="true" style="vertical-align:-2px"></i> service ${c.date_of_service} · ${prior}</span>
+        </div>
+        ${exp ? `<div class="ref" style="font-style:normal"><i class="ti ti-flag" aria-hidden="true" style="vertical-align:-2px;color:var(--faint)"></i> expected: ${exp[1].toUpperCase()}</div>` : ''}
+      </div>`;
+    }
+    function renderQueue() {
+      if (state.ran || !state.queue.length) return;
+      setHead('ti-clipboard-list', '', 'Claims queued for adjudication', `${state.queue.length} claim(s)`);
+      $('detail-body').innerHTML = `<div class="formula">These claims are loaded and waiting. Click <strong style="font-weight:500">Run all claims</strong> to extract the rules and adjudicate each one.</div>` + state.queue.map(queueCard).join('');
+    }
+
+    // ---- run all claims (silent extract, then adjudicate) ----
+    $('btn-run').addEventListener('click', async () => {
+      const btn = $('btn-run'); const line = $('runline');
+      btn.disabled = true; $('btn-eval').disabled = true;
+      line.className = 'runline'; line.innerHTML = `<span class="spin"></span> Reading policy and extracting rules…`;
+      try {
+        const rules = await jpost('/extract', {}); // silent — not shown unless user opens the panel
+        if (rules.error) throw new Error(rules.error);
+        $('editor').value = JSON.stringify(rules, null, 2);
+
+        const demo = $('demo-conflict').checked;
+        const claims = (await jget('/claims')).claims;
+        state.results = [];
+        for (let i = 0; i < claims.length; i++) {
+          const body = { claim: claims[i] };
+          if (demo && i === 0) body.forceDisagree = true; // inject one conflict to exercise the loop
+          line.innerHTML = `<span class="spin"></span> Adjudicating ${claims[i].claim_id} (${i + 1}/${claims.length})${demo && i === 0 ? ' — running feedback loop' : ''}…`;
+          const res = await jpost('/validate', body);
+          if (res.error) throw new Error(res.error);
+          state.results.push({ claim: claims[i], engine: res.engine, llm: res.llm, agree: res.agree, status: res.status, rounds: res.rounds, iterations: res.iterations });
+        }
+        state.ran = true;
+        renderHero();
+        selectView('all');
+        const m = metrics();
+        line.className = 'runline ok';
+        line.innerHTML = `<i class="ti ti-circle-check"></i> ${m.approve.length} approved · ${m.deny.length} denied · ${money(m.savings)} flagged · ${m.reconciled.length} auto-reconciled · ${m.review.length} escalated. Click any metric to drill in.`;
+      } catch (e) {
+        line.className = 'runline err'; line.innerHTML = `<i class="ti ti-alert-circle"></i> ${esc(e.message)}`;
+      } finally {
+        btn.disabled = false; $('btn-eval').disabled = false;
+      }
+    });
+
+    // ---- eval ----
+    $('btn-eval').addEventListener('click', async () => {
+      const btn = $('btn-eval'); const line = $('runline');
+      btn.disabled = true; line.className = 'runline'; line.innerHTML = `<span class="spin"></span> Scoring pipeline against expected outcomes…`;
+      try {
+        const rep = await jpost('/eval', {});
+        if (rep.error) throw new Error(rep.error);
+        state.view = null; renderHero();
+        const s = rep.summary; const pct = (x) => x == null ? 'n/a' : Math.round(x * 100) + '%';
+        setHead('ti-target-arrow', '', 'Eval scorecard', `${s.scored} scored claims`);
+        const rows = rep.results.map((r) => `<tr>
+          <td>${r.claim_id}</td><td>${r.expected || '—'}</td>
+          <td class="${r.engine_correct ? 'ok' : 'bad'}">${r.engine}</td>
+          <td class="${r.llm_correct ? 'ok' : 'bad'}">${r.llm || '—'}</td>
+          <td>${r.agree == null ? '—' : r.agree ? '✓' : '⚠'}</td></tr>`).join('');
+        $('detail-body').innerHTML = `
+          <div class="scoregrid">
+            <div class="s"><div class="v ok">${pct(s.engine_accuracy)}</div><div class="l">Engine accuracy</div></div>
+            <div class="s"><div class="v" style="color:var(--clay)">${pct(s.llm_accuracy)}</div><div class="l">LLM accuracy</div></div>
+            <div class="s"><div class="v">${pct(s.agreement_rate)}</div><div class="l">Agreement</div></div>
+          </div>
+          <table class="score">
+            <thead><tr><th>Claim</th><th>Expected</th><th>Engine</th><th>LLM</th><th>Agree</th></tr></thead>
+            <tbody>${rows}</tbody></table>`;
+        line.className = 'runline ok';
+        line.innerHTML = `<i class="ti ti-circle-check"></i> Engine ${pct(s.engine_accuracy)} · LLM ${pct(s.llm_accuracy)} · agreement ${pct(s.agreement_rate)}.`;
+      } catch (e) {
+        line.className = 'runline err'; line.innerHTML = `<i class="ti ti-alert-circle"></i> ${esc(e.message)}`;
+      } finally { btn.disabled = false; }
+    });
+
+    // ---- probe gate: validate rules against policy-derived probes ----
+    $('btn-probe').addEventListener('click', async () => {
+      const btn = $('btn-probe'); const line = $('runline');
+      btn.disabled = true; line.className = 'runline'; line.innerHTML = `<span class="spin"></span> Generating policy-grounded probes and validating the rules…`;
+      try {
+        const rep = await jpost('/probe', {});
+        if (rep.error) throw new Error(rep.error);
+        state.view = null; renderHero();
+        const s = rep.summary;
+        const rate = s.total ? Math.round((s.passed / s.total) * 100) : 0;
+        setHead('ti-shield-check', '', 'Rule validation (probe gate)', `${s.passed}/${s.total} probes passed`);
+        const rows = rep.results.map((r) => `<tr class="${r.pass ? '' : 'rowfail'}">
+          <td>${r.probe_id}</td><td>${r.cpt_code}</td><td>${esc(r.diagnosis_codes.join(', '))}</td>
+          <td>${r.expected}</td><td class="${r.pass ? 'ok' : 'bad'}">${r.engine_decision}</td>
+          <td>${r.pass ? '<span class="ok">pass</span>' : '<span class="bad">flag</span>'}</td>
+          <td style="color:var(--muted);font-size:11.5px">${esc(r.tests || '')}</td></tr>`).join('');
+        $('detail-body').innerHTML = `
+          <div class="formula">An LLM reads the <strong style="font-weight:500">policy</strong> (not the rules) and generates boundary test claims with policy-derived expected outcomes. Each runs through the engine. A <strong style="font-weight:500">flag</strong> means the rules diverge from the policy — a likely extraction error (or a genuinely ambiguous clause worth a human's eye), caught before any real claim hits it.</div>
+          <div class="scoregrid">
+            <div class="s"><div class="v ${rate === 100 ? 'ok' : ''}" style="${rate === 100 ? '' : 'color:var(--amber)'}">${rate}%</div><div class="l">Probes passed</div></div>
+            <div class="s"><div class="v">${s.total}</div><div class="l">Probes generated</div></div>
+            <div class="s"><div class="v ${s.failed ? 'bad' : 'ok'}">${s.failed}</div><div class="l">Flagged</div></div>
+          </div>
+          <table class="score">
+            <thead><tr><th>Probe</th><th>CPT</th><th>Dx</th><th>Expected</th><th>Engine</th><th>Result</th><th>Tests</th></tr></thead>
+            <tbody>${rows}</tbody></table>`;
+        line.className = s.failed ? 'runline' : 'runline ok';
+        line.innerHTML = s.failed
+          ? `<i class="ti ti-alert-triangle" style="color:var(--amber)"></i> ${s.passed}/${s.total} probes passed — ${s.failed} flagged for review.`
+          : `<i class="ti ti-circle-check"></i> ${s.passed}/${s.total} probes passed — rules match the policy.`;
+      } catch (e) {
+        line.className = 'runline err'; line.innerHTML = `<i class="ti ti-alert-circle"></i> ${esc(e.message)}`;
+      } finally { btn.disabled = false; }
+    });
+
+    // ---- rules panel (manual) ----
+    $('btn-extract').addEventListener('click', async () => {
+      const st = $('rules-status'); st.className = 'rules-status'; st.textContent = 'Extracting…';
+      try {
+        const rules = await jpost('/extract', {});
+        if (rules.error) throw new Error(rules.error);
+        $('editor').value = JSON.stringify(rules, null, 2);
+        st.className = 'rules-status ok'; st.textContent = `Extracted ${rules.rules.length} rules and deployed to the engine.`;
+      } catch (e) { st.className = 'rules-status err'; st.textContent = 'Error: ' + e.message; }
+    });
+    $('btn-save').addEventListener('click', async () => {
+      const st = $('rules-status'); const ed = $('editor');
+      let parsed;
+      try { parsed = JSON.parse(ed.value); ed.classList.remove('invalid'); }
+      catch (e) { ed.classList.add('invalid'); st.className = 'rules-status err'; st.textContent = 'Invalid JSON: ' + e.message; return; }
+      try {
+        const res = await jpost('/rules', { rules: parsed });
+        if (res.error) throw new Error(res.error);
+        st.className = 'rules-status ok'; st.textContent = `Saved ${res.rule_count} rules. Re-run the claims to see the effect.`;
+      } catch (e) { st.className = 'rules-status err'; st.textContent = 'Error: ' + e.message; }
+    });
+
+    // ---- init ----
+    // jump-nav: scroll to a section, opening it if it's a collapsed disclosure
+    document.querySelectorAll('.jump').forEach((b) => {
+      b.addEventListener('click', () => {
+        const el = $(b.dataset.target);
+        if (!el) return;
+        if (el.tagName === 'DETAILS') el.open = true;
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.classList.remove('flash');
+        void el.offsetWidth;
+        el.classList.add('flash');
+      });
+    });
+
+    (async () => {
+      renderHero();
+      jget('/policy').then((p) => { $('policy-text').textContent = p.policy; });
+      jget('/reimbursement').then((r) => { state.reimb = r.rates || {}; });
+      jget('/claims').then((d) => { state.queue = d.claims || []; renderQueue(); });
+      fetch('/rules').then((r) => r.ok && r.json().then((j) => { $('editor').value = JSON.stringify(j, null, 2); }));
+    })();
+  </script>
+</body>
+</html>

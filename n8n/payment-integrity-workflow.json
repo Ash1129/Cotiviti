@@ -1,0 +1,102 @@
+{
+  "name": "Payment Integrity — nightly batch to Google Sheet",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Nightly batch → Google Sheet (one row per claim)\nOn a schedule, n8n calls the engine (`POST /batch`). The response holds a `results` array (one entry per claim). **Split Out** turns that array into one item per claim, **Edit Fields** shapes each into columns + a run date, and **Google Sheets** appends one row per claim.\n\n**Sheet header row (must match exactly):**\n`Date | Claim ID | Decision | Rule | Reason | Policy Reference`\n\n**Setup:** open the Google Sheets node → connect your Google account → pick the spreadsheet + sheet → set mapping to **Map Automatically** → Execute Workflow.",
+        "height": 340,
+        "width": 420
+      },
+      "id": "note-batch",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-60, -80]
+    },
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "days", "triggerAtHour": 2 }] }
+      },
+      "id": "cron-nightly",
+      "name": "Nightly schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [40, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3000/batch",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({}) }}",
+        "options": { "timeout": 180000 }
+      },
+      "id": "http-batch",
+      "name": "Adjudicate batch (POST /batch)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 300]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      },
+      "id": "split-results",
+      "name": "Split out each claim",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [470, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "f0", "name": "Date", "value": "={{ $now.toFormat('yyyy-LL-dd HH:mm') }}", "type": "string" },
+            { "id": "f1", "name": "Claim ID", "value": "={{ $json.engine.claim_id }}", "type": "string" },
+            { "id": "f2", "name": "Decision", "value": "={{ $json.engine.decision }}", "type": "string" },
+            { "id": "f3", "name": "Rule", "value": "={{ $json.engine.matched_rule_id }}", "type": "string" },
+            { "id": "f4", "name": "Reason", "value": "={{ $json.engine.reason }}", "type": "string" },
+            { "id": "f5", "name": "Policy Reference", "value": "={{ $json.engine.policy_reference }}", "type": "string" }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "shape-row",
+      "name": "Shape row (+ date)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "value": "", "mode": "list", "cachedResultName": "" },
+        "sheetName": { "__rl": true, "value": "", "mode": "list", "cachedResultName": "" },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "gsheet-append",
+      "name": "Append to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [900, 300]
+    }
+  ],
+  "connections": {
+    "Nightly schedule": { "main": [[{ "node": "Adjudicate batch (POST /batch)", "type": "main", "index": 0 }]] },
+    "Adjudicate batch (POST /batch)": { "main": [[{ "node": "Split out each claim", "type": "main", "index": 0 }]] },
+    "Split out each claim": { "main": [[{ "node": "Shape row (+ date)", "type": "main", "index": 0 }]] },
+    "Shape row (+ date)": { "main": [[{ "node": "Append to Google Sheet", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false,
+  "pinData": {}
+}

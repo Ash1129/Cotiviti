@@ -1,0 +1,5 @@
+.env
+node_modules/
+data/extracted_rules.json
+data/policy_index.json
+.DS_Store

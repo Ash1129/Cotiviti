@@ -1,0 +1,66 @@
+[
+  {
+    "claim_id": "CLM-001",
+    "cpt_code": "82306",
+    "diagnosis_codes": ["E55.9"],
+    "date_of_service": "2025-06-01",
+    "prior_test_date": null,
+    "notes": "First vitamin D test, documented deficiency. Expected: APPROVE."
+  },
+  {
+    "claim_id": "CLM-002",
+    "cpt_code": "82306",
+    "diagnosis_codes": ["Z00.00"],
+    "date_of_service": "2025-06-01",
+    "prior_test_date": null,
+    "notes": "Ordered at a routine wellness visit, no covered diagnosis. Expected: DENY (non-covered indication)."
+  },
+  {
+    "claim_id": "CLM-003",
+    "cpt_code": "82306",
+    "diagnosis_codes": ["M81.0"],
+    "date_of_service": "2025-06-01",
+    "prior_test_date": "2025-04-01",
+    "notes": "Osteoporosis, but retested 2 months after the last test. Expected: DENY (exceeds 12-month frequency limit)."
+  },
+  {
+    "claim_id": "CLM-004",
+    "cpt_code": "82306",
+    "diagnosis_codes": ["K90.0"],
+    "date_of_service": "2025-06-01",
+    "prior_test_date": "2025-02-01",
+    "notes": "Celiac disease (malabsorption), retested 4 months later. Expected: APPROVE under the 3-month malabsorption exception."
+  },
+  {
+    "claim_id": "CLM-005",
+    "cpt_code": "82652",
+    "diagnosis_codes": ["E55.9"],
+    "date_of_service": "2025-06-01",
+    "prior_test_date": null,
+    "notes": "1,25-dihydroxy test ordered for plain deficiency, not CKD or hypercalcemia. Expected: DENY (82652 non-covered for this indication)."
+  },
+  {
+    "claim_id": "CLM-006",
+    "cpt_code": "82652",
+    "diagnosis_codes": ["N18.4"],
+    "date_of_service": "2025-06-01",
+    "prior_test_date": null,
+    "notes": "1,25-dihydroxy test for chronic kidney disease stage 4. Expected: APPROVE (covered indication for 82652)."
+  },
+  {
+    "claim_id": "CLM-007",
+    "cpt_code": "82306",
+    "diagnosis_codes": ["N18.9"],
+    "date_of_service": "2025-06-01",
+    "prior_test_date": null,
+    "notes": "First 25-hydroxy test for chronic kidney disease. Expected: APPROVE."
+  },
+  {
+    "claim_id": "CLM-008",
+    "cpt_code": "82306",
+    "diagnosis_codes": ["E55.9"],
+    "date_of_service": "2025-06-01",
+    "prior_test_date": "2025-05-01",
+    "notes": "Deficiency, but retested only 1 month later with no qualifying exception. Expected: DENY (exceeds 12-month frequency limit)."
+  }
+]

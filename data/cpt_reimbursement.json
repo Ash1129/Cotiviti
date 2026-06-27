@@ -1,0 +1,7 @@
+{
+  "_note": "Illustrative national average allowed amounts (USD) for dollar-impact estimates. Swap in real fee-schedule data for production.",
+  "rates": {
+    "82306": 40.33,
+    "82652": 60.13
+  }
+}
