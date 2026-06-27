@@ -23,6 +23,8 @@ review email. Click any metric on the dashboard to drill into the detail.
 
 ## The architecture (why this is more than "a few API calls")
 
+<img width="719" height="634" alt="image" src="https://github.com/user-attachments/assets/18307afa-9067-4aea-9cf3-d6456c863110" />
+
 The key design decision: **the LLM does not adjudicate claims.** Moving money on a
 non-deterministic model is a non-starter — the same claim could flip APPROVE/DENY
 between runs. Instead, responsibilities are split by what each component is good at:
